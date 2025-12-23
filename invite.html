@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Invite Friends</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script type="module" src="firebase.js"></script>
+
+<header>
+  <div class="logo">MySocial</div>
+</header>
+
+<div class="container">
+  <div class="main card">
+    <h2>Invite Friends</h2>
+    <p>Your invite code: <span id="inviteCode"></span></p>
+    <p>Your wallet balance: Ksh <span id="wallet"></span></p>
+    <p>Earn Ksh 5 for each friend who registers using your code. Withdraw Ksh 500+ to your phone.</p>
+  </div>
+</div>
+
+<script type="module">
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+const userId = auth.currentUser.uid;
+const userRef = doc(db,"users",userId);
+const userSnap = await getDoc(userRef);
+const user = userSnap.data();
+
+document.getElementById("inviteCode").textContent = user.inviteCode;
+document.getElementById("wallet").textContent = user.wallet || 0;
+</script>
+</body>
+</html>

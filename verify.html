@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Verify Account</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script type="module" src="firebase.js"></script>
+
+<header>
+  <div class="logo">MySocial</div>
+</header>
+
+<div class="container">
+  <div class="main card">
+    <h2>Verify Account</h2>
+    <p>Pay Ksh 300 to verify your account and join VIP channels.</p>
+    <button id="verifyBtn">Pay & Verify</button>
+  </div>
+</div>
+
+<script type="module">
+import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+const userId = auth.currentUser.uid;
+const userRef = doc(db,"users",userId);
+
+document.getElementById("verifyBtn").addEventListener("click", async () => {
+  // Here integrate M-Pesa or AirtelMoney payment
+  // After successful payment:
+  await updateDoc(userRef,{ verified:true });
+  alert("Account verified successfully!");
+});
+</script>
+</body>
+</html>

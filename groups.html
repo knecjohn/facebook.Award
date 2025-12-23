@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Groups</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* Additional styling */
+a { display:block; padding:5px 0; color:#1877F2; text-decoration:none; }
+a:hover { text-decoration:underline; }
+</style>
+</head>
+<body>
+<script type="module" src="firebase.js"></script>
+
+<header>
+  <div class="logo">MySocial Groups</div>
+</header>
+
+<div class="container">
+  <div class="sidebar">
+    <div class="card">
+      <strong>Groups</strong>
+      <div id="groupList"></div>
+    </div>
+    <div class="card">
+      <strong>VIP Channels</strong>
+      <div id="vipList"></div>
+    </div>
+  </div>
+
+  <div class="main card">
+    <h2>Welcome to Groups</h2>
+    <p>Select a group to join the chat.</p>
+  </div>
+</div>
+
+<script type="module">
+import { getDocs, collection, doc, getDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+const userId = auth.currentUser.uid;
+const userRef = doc(db,"users",userId);
+const userSnap = await getDoc(userRef);
+const user = userSnap.data();
+
+// --- Check if suspended ---
+if(user.suspended){
+  alert("Your account is suspended by admin.");
+  throw new Error("Suspended user");
+}
+
+// --- Load Groups ---
+async function loadGroups() {
+  const groupsSnap = await getDocs(collection(db,"groups"));
+  const groupContainer = document.getElementById("groupList");
+  const vipContainer = document.getElementById("vipList");
+
+  groupContainer.innerHTML = ""; 
+  vipContainer.innerHTML = "";
+
+  groupsSnap.forEach(docSnap => {
+    const g = docSnap.data();
+    const link = document.createElement("a");
+    link.textContent = g.name;
+    link.href = "?group="+docSnap.id;
+
+    // VIP restriction
+    if(g.vip && !user.verified){
+      link.onclick = (e)=>{ 
+        e.preventDefault(); 
+        alert("You must be verified to join VIP channel!"); 
+      }
+      vipContainer.appendChild(link);
+    } else {
+      if(g.vip) vipContainer.appendChild(link);
+      else groupContainer.appendChild(link);
+    }
+  });
+}
+
+loadGroups();
+</script>
+</body>
+</html>

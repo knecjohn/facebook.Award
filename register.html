@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Register</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script type="module" src="firebase.js"></script>
+
+<header><div class="logo">MySocial</div></header>
+
+<div class="container">
+  <div class="main card">
+    <h2>Register</h2>
+    <input type="text" id="username" placeholder="Full Name">
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password">
+    <input type="text" id="referral" placeholder="Invite Code (optional)">
+    <button id="registerBtn">Register</button>
+    <p>Already have an account? <a href="index.html">Login</a></p>
+  </div>
+</div>
+
+<script type="module">
+import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+import { doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+document.getElementById("registerBtn").addEventListener("click", async () => {
+  const username = document.getElementById("username").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value.trim();
+  const referral = document.getElementById("referral").value.trim();
+  if (!username || !email || !password) return alert("Fill all fields");
+
+  try {
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    const userId = userCredential.user.uid;
+    const inviteCode = "INV"+Math.floor(Math.random()*1000000);
+
+    let wallet = 0;
+    if (referral) {
+      const refSnap = await getDoc(doc(db,"users",referral));
+      if (refSnap.exists()) {
+        wallet += 5;
+        await setDoc(doc(db,"users",referral), { wallet: (refSnap.data().wallet || 0)+5 }, { merge: true });
+      }
+    }
+
+    await setDoc(doc(db,"users",userId),{
+      username,
+      email,
+      role:"user",
+      verified:false,
+      photoURL:null,
+      inviteCode,
+      wallet
+    });
+
+    alert("Registered successfully!");
+    window.location.href="groups.html";
+  } catch(err){ alert(err.message); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Profile</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script type="module" src="firebase.js"></script>
+
+<header>
+  <div class="logo">MySocial</div>
+</header>
+
+<div class="container">
+  <div class="main card">
+    <h2>My Profile <span id="verifiedTick" class="verified"></span></h2>
+    <img id="profilePic" src="default-avatar.png" class="avatar" style="width:100px;height:100px;">
+    <p id="username"></p>
+    <input type="file" id="photoUpload">
+    <button id="uploadBtn">Upload Photo</button>
+  </div>
+</div>
+
+<script type="module">
+import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-storage.js";
+
+const userId = auth.currentUser.uid;
+const userRef = doc(db,"users",userId);
+const userSnap = await getDoc(userRef);
+const user = userSnap.data();
+
+document.getElementById("username").textContent = user.username;
+document.getElementById("profilePic").src = user.photoURL || "default-avatar.png";
+if(user.verified) document.getElementById("verifiedTick").textContent = "✔️";
+
+document.getElementById("uploadBtn").addEventListener("click", async () => {
+  const file = document.getElementById("photoUpload").files[0];
+  if(!file) return alert("Select a photo");
+
+  const storageRef = ref(storage, `profiles/${userId}`);
+  await uploadBytes(storageRef, file);
+  const url = await getDownloadURL(storageRef);
+  await updateDoc(userRef,{ photoURL: url });
+  document.getElementById("profilePic").src = url;
+  alert("Profile photo updated!");
+});
+</script>
+</body>
+</html>

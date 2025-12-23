@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Dashboard</title>
+<link rel="stylesheet" href="style.css">
+<style>
+table { width:100%; border-collapse:collapse; margin-top:10px; }
+th, td { padding:8px; text-align:left; border-bottom:1px solid #ddd; }
+button { margin:2px; }
+</style>
+</head>
+<body>
+<script type="module" src="firebase.js"></script>
+
+<header>
+  <div class="logo">MySocial Admin</div>
+</header>
+
+<div class="container">
+  <div class="main card">
+    <h2>Create Group / VIP Channel</h2>
+    <input type="text" id="groupName" placeholder="Group Name">
+    <label><input type="checkbox" id="vipCheck"> VIP Channel</label>
+    <button id="createBtn">Create Group</button>
+    <div id="groupMsg"></div>
+
+    <h2>Manage Users</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Verified</th>
+          <th>Online</th>
+          <th>Wallet</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="userTable"></tbody>
+    </table>
+
+    <h2>Manage Groups</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Group Name</th>
+          <th>VIP</th>
+          <th>Allow Messages</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="groupTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<script type="module">
+import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+// --- Create Group ---
+document.getElementById("createBtn").addEventListener("click", async () => {
+  const name = document.getElementById("groupName").value.trim();
+  const vip = document.getElementById("vipCheck").checked;
+  if(!name) return alert("Enter group name");
+  await addDoc(collection(db,"groups"), { name, vip, allowMessages:true });
+  document.getElementById("groupMsg").textContent = "Group created successfully!";
+  document.getElementById("groupName").value = "";
+  loadGroups();
+});
+
+// --- Load Users ---
+async function loadUsers() {
+  const usersSnap = await getDocs(collection(db,"users"));
+  const tbody = document.getElementById("userTable");
+  tbody.innerHTML = "";
+  usersSnap.forEach(docSnap => {
+    const u = docSnap.data();
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${u.username}</td>
+      <td>${u.email}</td>
+      <td>${u.role}</td>
+      <td>${u.verified?"✔️":""}</td>
+      <td>${u.online?"Online":"Offline"}</td>
+      <td>${u.wallet||0}</td>
+      <td>
+        <button onclick="suspendUser('${docSnap.id}')">Suspend</button>
+        <button onclick="burnUser('${docSnap.id}')">Burn</button>
+        <button onclick="verifyUser('${docSnap.id}')">Verify</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// --- Load Groups ---
+async function loadGroups() {
+  const groupsSnap = await getDocs(collection(db,"groups"));
+  const tbody = document.getElementById("groupTable");
+  tbody.innerHTML = "";
+  groupsSnap.forEach(docSnap => {
+    const g = docSnap.data();
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${g.name}</td>
+      <td>${g.vip?"✔️":"No"}</td>
+      <td>${g.allowMessages?"Yes":"No"}</td>
+      <td>
+        <button onclick="toggleMessages('${docSnap.id}',${g.allowMessages})">Toggle Messages</button>
+        <button onclick="deleteGroup('${docSnap.id}')">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// --- Admin Actions ---
+window.suspendUser = async (id) => {
+  await updateDoc(doc(db,"users",id),{ suspended:true });
+  alert("User suspended");
+  loadUsers();
+}
+
+window.burnUser = async (id) => {
+  await deleteDoc(doc(db,"users",id));
+  alert("User burned/deleted");
+  loadUsers();
+}
+
+window.verifyUser = async (id) => {
+  await updateDoc(doc(db,"users",id),{ verified:true });
+  alert("User verified with blue tick");
+  loadUsers();
+}
+
+window.toggleMessages = async (groupId, allow) => {
+  await updateDoc(doc(db,"groups",groupId),{ allowMessages:!allow });
+  loadGroups();
+}
+
+window.deleteGroup = async (groupId) => {
+  await deleteDoc(doc(db,"groups",groupId));
+  loadGroups();
+}
+
+// --- Initial Load ---
+loadUsers();
+loadGroups();
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Create Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script type="module">
+  // Firebase imports
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+  import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+  import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+  // --- Firebase config ---
+  const firebaseConfig = {
+    apiKey: "AIzaSyAthQbGd6MG40bzytcRi8sveLYb4jT8xME",
+    authDomain: "knec-48ac1.firebaseapp.com",
+    databaseURL: "https://knec-48ac1-default-rtdb.firebaseio.com",
+    projectId: "knec-48ac1",
+    storageBucket: "knec-48ac1.appspot.com",
+    messagingSenderId: "884023224058",
+    appId: "1:884023224058:web:2c93e9ac4cb129f0b1cb43",
+    measurementId: "G-FXQL4QGPRZ"
+  };
+
+  // --- Initialize Firebase ---
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);            // <-- Fix: define auth
+  const db = getFirestore(app);
+
+  // --- Create Admin Button ---
+  const container = document.createElement("div");
+  container.innerHTML = `
+    <div class="container">
+      <div class="main card">
+        <h2>Create Admin Account</h2>
+        <p>Click below to create your verified admin account.</p>
+        <button id="createAdminBtn">Create Admin</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(container);
+
+  document.getElementById("createAdminBtn").addEventListener("click", async () => {
+    const email = prompt("Enter admin email:");
+    const password = prompt("Enter admin password:");
+    const username = prompt("Enter your username:");
+
+    if(!email || !password || !username) return alert("All fields are required");
+
+    try {
+      // Create account in Firebase Authentication
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const userId = userCredential.user.uid;
+
+      // Create Firestore user document
+      await setDoc(doc(db,"users",userId), {
+        username: username,
+        email: email,
+        role: "admin",
+        verified: true,        // Blue tick
+        photoURL: null,
+        online: false,
+        wallet: 0,
+        suspended: false
+      });
+
+      alert("Admin account created successfully! You are verified with blue tick.");
+    } catch(err) {
+      console.error(err);
+      alert("Error: " + err.message);
+    }
+  });
+</script>
+</body>
+</html>
